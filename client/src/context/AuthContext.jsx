@@ -4,19 +4,35 @@ const AuthContext = createContext(null)
 
 export const useAuth = () => useContext(AuthContext)
 
+const API_URL = import.meta.env.VITE_API_URL || ''
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
+  const logout = (shouldRedirect = true) => {
+    localStorage.removeItem('token')
+    setUser(null)
+    if (shouldRedirect && window.location.pathname !== '/login') {
+      window.location.href = '/login'
+    }
+  }
+
   useEffect(() => {
     const token = localStorage.getItem('token')
     if (token) {
-      fetch('/api/auth/me', {
+      fetch(`${API_URL}/api/auth/me`, {
         headers: { 'x-auth-token': token }
       })
-        .then(res => res.json())
+        .then(async res => {
+          if (res.status === 401) {
+            logout(false)
+            return null
+          }
+          return res.json()
+        })
         .then(data => {
-          if (data._id) {
+          if (data && data._id) {
             setUser(data)
           } else {
             localStorage.removeItem('token')
@@ -29,39 +45,50 @@ export const AuthProvider = ({ children }) => {
     }
   }, [])
 
-  const login = async (email, password) => {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
+  const apiFetch = async (url, options = {}) => {
+    const token = localStorage.getItem('token')
+    const res = await fetch(`${API_URL}${url}`, {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token && { 'x-auth-token': token }),
+        ...options.headers
+      }
     })
     const data = await res.json()
-    if (!res.ok) throw new Error(data.error)
+    if (res.status === 401) {
+      logout()
+      throw new Error('Session expired')
+    }
+    if (!res.ok) {
+      const error = data.error || data.errors?.[0]?.msg || 'An error occurred'
+      throw new Error(error)
+    }
+    return data
+  }
+
+  const login = async (email, password) => {
+    const data = await apiFetch('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    })
     localStorage.setItem('token', data.token)
     setUser({ ...data.user, _id: data.user.id })
     return data
   }
 
   const register = async (username, email, password) => {
-    const res = await fetch('/api/auth/register', {
+    const data = await apiFetch('/api/auth/register', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username, email, password })
     })
-    const data = await res.json()
-    if (!res.ok) throw new Error(data.error)
     localStorage.setItem('token', data.token)
     setUser({ ...data.user, _id: data.user.id })
     return data
   }
 
-  const logout = () => {
-    localStorage.removeItem('token')
-    setUser(null)
-  }
-
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, apiFetch, loading }}>
       {children}
     </AuthContext.Provider>
   )
