@@ -7,6 +7,11 @@ const rateLimit = require('express-rate-limit');
 const { body, validationResult } = require('express-validator');
 const validator = require('validator');
 
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET is required');
+  process.exit(1);
+}
+
 const authRoutes = require('./routes/auth');
 const urlRoutes = require('./routes/urls');
 const ShortUrl = require('./models/Url');

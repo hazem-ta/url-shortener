@@ -1,228 +1,125 @@
 # URL Shortener
 
-[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Node.js](https://img.shields.io/badge/Node.js-22.x-green)]()
-[![React](https://img.shields.io/badge/React-18.x-blue)]()
-[![MongoDB](https://img.shields.io/badge/MongoDB-8.x-green)]()
-
-> A modern URL shortener built with React, Node.js, and MongoDB
-
-A full-stack URL shortening application with user authentication, click tracking, and a responsive dashboard. Users can create short URLs, track clicks, and manage their links through an intuitive interface.
+A full-stack link management application built with React, Express, and MongoDB. Users can create accounts, shorten links, track clicks, and manage their URLs from a responsive dashboard.
 
 ## Features
 
-- ✅ **User Authentication** - Secure register/login with JWT tokens
-- ✅ **URL Shortening** - Create short, memorable links instantly
-- ✅ **Click Tracking** - Monitor how many times each link is clicked
-- ✅ **Copy to Clipboard** - One-click copy for easy sharing
-- ✅ **Dashboard** - Manage all your shortened URLs in one place
-- ✅ **Delete URLs** - Remove links you no longer need
-- ✅ **Responsive Design** - Works on desktop and mobile devices
+- JWT-based registration and login with hashed passwords
+- Authenticated URL creation, listing, and deletion
+- Short-code redirects with click tracking
+- Paginated dashboard and one-click copying
+- Input validation, rate limiting, security headers, and graceful shutdown
+- Responsive React interface
 
-## Tech Stack
+## Architecture
 
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | React 18, Vite, React Router |
-| **Backend** | Node.js, Express.js |
-| **Database** | MongoDB with Mongoose |
-| **Authentication** | JWT (JSON Web Tokens) |
-| **Password Hashing** | bcryptjs |
-| **Short Code Generation** | nanoid |
-
-## Prerequisites
-
-- Node.js 18 or higher
-- MongoDB (local installation or MongoDB Atlas cloud)
-- npm or yarn package manager
-
-## Quick Start
-
-```bash
-# Clone the repository
-git clone <repository-url>
-cd url-shortener
-
-# Install root dependencies
-npm install
-
-# Install server dependencies
-cd server && npm install
-
-# Install client dependencies
-cd ../client && npm install
+```text
+React + Vite client
+        |
+        | JSON / JWT
+        v
+Express REST API
+        |
+        v
+MongoDB + Mongoose
 ```
 
-## Environment Variables
+| Layer | Technology |
+| --- | --- |
+| Client | React 18, Vite, React Router |
+| API | Node.js, Express |
+| Data | MongoDB, Mongoose |
+| Security | JWT, bcrypt, Helmet, rate limiting, validation |
+| IDs | nanoid short codes |
 
-### Server (.env)
+## Run locally
 
-Create a `.env` file in the `server/` directory:
+### 1. Clone and install
+
+```bash
+git clone https://github.com/hazem-ta/url-shortener.git
+cd url-shortener
+npm install
+npm --prefix server install
+npm --prefix client install
+```
+
+### 2. Configure the applications
+
+Copy `server/.env.example` to `server/.env` and `client/.env.example` to `client/.env`.
+
+Server configuration:
 
 ```env
 PORT=5000
 MONGO_URI=mongodb://localhost:27017/url-shortener
-JWT_SECRET=your-super-secret-jwt-key-change-in-production
+JWT_SECRET=replace-with-a-long-random-value
+CLIENT_URL=http://localhost:5173
 ```
 
-### Client (.env)
-
-Create a `.env` file in the `client/` directory:
+Client configuration:
 
 ```env
 VITE_API_URL=http://localhost:5000
 ```
 
-## Running Locally
+`JWT_SECRET` is required. Never commit either `.env` file.
 
-### Step 1: Start MongoDB
+### 3. Start development
 
-```bash
-# If using local MongoDB
-mongod
-```
-
-Or use MongoDB Atlas connection string for cloud database.
-
-### Step 2: Start the Backend
+Start MongoDB, then run both applications from the repository root:
 
 ```bash
-cd server
-npm start
-```
-
-The API server will run on http://localhost:5000
-
-### Step 3: Start the Frontend
-
-```bash
-cd client
 npm run dev
 ```
 
-The frontend will run on http://localhost:3000
+The client runs at `http://localhost:5173` and the API at `http://localhost:5000`.
 
-Open your browser and navigate to http://localhost:3000 to start using the app.
+## API
 
-## API Endpoints
+| Method | Endpoint | Authentication | Description |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/register` | No | Create an account |
+| `POST` | `/api/auth/login` | No | Sign in |
+| `GET` | `/api/auth/me` | Yes | Return the current user |
+| `POST` | `/api/urls` | Yes | Create a short URL |
+| `GET` | `/api/urls?page=1&limit=10` | Yes | List the user's URLs |
+| `DELETE` | `/api/urls/:id` | Yes | Delete a URL |
+| `GET` | `/:shortCode` | No | Track a click and redirect |
+| `GET` | `/health` | No | Return API and database status |
 
-### Authentication
+Authenticated requests send the JWT in the `x-auth-token` header.
 
-| Method | Endpoint | Description | Auth Required |
-|--------|----------|-------------|--------------|
-| POST | `/api/auth/register` | Register a new user | ❌ |
-| POST | `/api/auth/login` | Login user | ❌ |
-| GET | `/api/auth/me` | Get current user | ✅ |
+## Project structure
 
-### URL Management
-
-| Method | Endpoint | Description | Auth Required |
-|--------|----------|-------------|--------------|
-| POST | `/api/urls` | Create a new short URL | ✅ |
-| GET | `/api/urls` | Get all user's URLs | ✅ |
-| DELETE | `/api/urls/:id` | Delete a URL | ✅ |
-
-### Redirect
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/:shortCode` | Redirect to original URL |
-
-## Project Structure
-
-```
+```text
 url-shortener/
-├── server/
-│   ├── index.js              # Express server entry point
-│   ├── package.json          # Server dependencies
-│   ├── .env                  # Server environment variables
-│   ├── models/
-│   │   ├── User.js           # User schema (username, email, password)
-│   │   └── Url.js            # URL schema (originalUrl, shortCode, clicks)
-│   ├── routes/
-│   │   ├── auth.js           # Authentication routes
-│   │   └── urls.js           # URL CRUD routes
-│   └── middleware/
-│       └── auth.js           # JWT authentication middleware
-├── client/
-│   ├── index.html            # HTML entry point
-│   ├── package.json          # Client dependencies
-│   ├── vite.config.js        # Vite configuration
-│   ├── .env                  # Client environment variables
-│   └── src/
-│       ├── main.jsx          # React app entry point
-│       ├── App.jsx           # Main app component with routing
-│       ├── index.css         # Global styles
-│       ├── pages/
-│       │   ├── Login.jsx     # Login page
-│       │   ├── Register.jsx  # Registration page
-│       │   └── Dashboard.jsx # Main dashboard
-│       └── context/
-│           └── AuthContext.jsx  # Authentication context provider
-├── package.json              # Root package.json with scripts
-└── README.md                 # This file
+|-- client/                 # React application
+|   `-- src/
+|       |-- context/        # Authentication state and API client
+|       `-- pages/          # Login, registration, and dashboard
+|-- server/                 # Express API
+|   |-- middleware/         # JWT authentication
+|   |-- models/             # User and URL schemas
+|   `-- routes/             # Authentication and URL routes
+`-- package.json            # Combined development command
 ```
 
 ## Deployment
 
-### Backend Deployment (Render/Railway)
+Deploy the API to a Node.js host with MongoDB Atlas and the client to a static host such as Vercel. Configure the same environment variables through each provider's secret management interface and set `VITE_API_URL` to the public API origin.
 
-1. Push your code to a GitHub repository
-2. Create a new web service on Render or Railway
-3. Connect your GitHub repository
-4. Set the following environment variables:
-   - `PORT`: 5000
-   - `MONGO_URI`: Your MongoDB Atlas connection string
-   - `JWT_SECRET`: A secure random string (use a password generator)
+## Roadmap
 
-### Frontend Deployment (Vercel)
-
-1. Connect your GitHub repository to Vercel
-2. Set the following environment variable:
-   - `VITE_API_URL`: Your backend URL (e.g., https://your-api.onrender.com)
-3. Deploy
-
-For detailed deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
-
-## Usage
-
-1. **Register** - Create an account with username, email, and password
-2. **Login** - Sign in with your credentials
-3. **Create URL** - Paste any URL and click "Shorten"
-4. **Share** - Copy the shortened URL and share it
-5. **Track** - View click counts in your dashboard
-6. **Manage** - Delete URLs you no longer need
-
-## Screenshots
-
-### Login Page
-![Login Page](screenshots/login.png)
-
-### Dashboard
-![Dashboard](screenshots/dashboard.png)
-
-## Future Improvements
-
-- [ ] Custom short codes (choose your own alias)
-- [ ] QR code generation for shortened URLs
-- [ ] URL expiration dates
-- [ ] Click analytics with charts and graphs
-- [ ] User profile management
-- [ ] Bulk URL shortening
-- [ ] Password reset functionality
+- Automated API and UI tests
+- Custom aliases and expiration dates
+- Richer analytics and QR codes
+- Password reset and account management
 
 ## License
 
-MIT License - see the [LICENSE](LICENSE) file for details.
+[MIT](LICENSE)
 
 ## Author
 
-Created by [Your Name](https://github.com/yourusername)
-
----
-
-<div align="center">
-
-⭐ Star this repository if you found it helpful!
-
-</div>
+[Hazem Ahmed](https://github.com/hazem-ta)
